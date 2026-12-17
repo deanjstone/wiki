@@ -1,0 +1,72 @@
+{
+  "name": "@argus/wiki",
+  "version": "2.0.1",
+  "private": true,
+  "description": "A CLI that uses a DeepAgents documentation agent to generate and maintain an ArgusWiki for a codebase.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "Apache-2.0",
+  "bin": {
+    "arguswiki": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "skills",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "keywords": [
+    "ai",
+    "agents",
+    "documentation",
+    "wiki",
+    "deepagents",
+    "langchain",
+    "cli"
+  ],
+  "scripts": {
+    "arguswiki": "node dist/cli.js",
+    "build": "tsc -p tsconfig.json",
+    "clean": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\"",
+    "coverage": "vitest run --coverage",
+    "dev": "tsx src/cli.tsx",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "oxlint --type-aware --tsconfig tsconfig.lint.json --fix .",
+    "lint:check": "oxlint --type-aware --tsconfig tsconfig.lint.json .",
+    "prebuild": "pnpm run clean",
+    "prepack": "pnpm run build",
+    "start": "node dist/cli.js",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "check": "bash scripts/ci.sh"
+  },
+  "dependencies": {
+    "@langchain/core": "^1.2.1",
+    "@langchain/google": "^0.2.1",
+    "@langchain/tavily": "1.2.0",
+    "cron-parser": "5.6.1",
+    "cronstrue": "3.24.0",
+    "ink": "^5.1.0",
+    "marked": "^18.0.5",
+    "react": "^18.3.1",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@semantic-release/github": "^11.0.1",
+    "@types/node": "^22.10.2",
+    "@types/react": "^18.3.17",
+    "@vitest/coverage-v8": "^4.1.10",
+    "oxlint": "1.78.0",
+    "oxlint-tsgolint": "7.0.2004",
+    "prettier": "^3.8.4",
+    "semantic-release": "^24.2.3",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^4.1.10"
+  },
+  "packageManager": "pnpm@12.13.0"
+}

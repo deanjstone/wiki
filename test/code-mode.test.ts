@@ -1,0 +1,186 @@
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { afterEach, describe, expect, test } from "vitest";
+import { ensureCodeModeRepoSetup } from "../src/code-mode.ts";
+
+const SNIPPET_START = "<!-- ARGUSWIKI:START -->";
+const SNIPPET_END = "<!-- ARGUSWIKI:END -->";
+
+const tempRepos: string[] = [];
+
+async function createTempRepo(): Promise<string> {
+  const repo = await mkdtemp(path.join(tmpdir(), "arguswiki-code-mode-"));
+  tempRepos.push(repo);
+  return repo;
+}
+
+async function readIfPresent(filePath: string): Promise<string | null> {
+  try {
+    return await readFile(filePath, "utf8");
+  } catch {
+    return null;
+  }
+}
+
+afterEach(async () => {
+  await Promise.all(
+    tempRepos
+      .splice(0)
+      .map((repo) => rm(repo, { force: true, recursive: true })),
+  );
+});
+
+describe("ensureCodeModeRepoSetup agent files", () => {
+  test("creates both AGENTS.md and CLAUDE.md when neither exists", async () => {
+    const repo = await createTempRepo();
+
+    await ensureCodeModeRepoSetup(repo);
+
+    for (const fileName of ["AGENTS.md", "CLAUDE.md"]) {
+      const content = await readIfPresent(path.join(repo, fileName));
+      expect(content, `${fileName} should be created`).not.toBeNull();
+      expect(content).toContain(SNIPPET_START);
+      expect(content).toContain(SNIPPET_END);
+      expect(content).toContain("## ArgusWiki");
+    }
+  });
+
+  test("refreshes the ArgusWiki block in place and preserves surrounding content", async () => {
+    const repo = await createTempRepo();
+    const existing = `# My Project
+
+Hand-written guidance for coding agents.
+
+${SNIPPET_START}
+stale ArgusWiki content
+${SNIPPET_END}
+
+Trailing notes that must survive.
+`;
+    await writeFile(path.join(repo, "CLAUDE.md"), existing, "utf8");
+
+    await ensureCodeModeRepoSetup(repo);
+
+    const content = await readIfPresent(path.join(repo, "CLAUDE.md"));
+    expect(content).toContain("# My Project");
+    expect(content).toContain("Hand-written guidance for coding agents.");
+    expect(content).toContain("Trailing notes that must survive.");
+    expect(content).not.toContain("stale ArgusWiki content");
+    // Exactly one managed block after a refresh.
+    expect(content?.match(new RegExp(SNIPPET_START, "g"))).toHaveLength(1);
+  });
+
+  test("appends the block to an existing file without markers, keeping content", async () => {
+    const repo = await createTempRepo();
+    const existing = "# Existing AGENTS\n\nDo not lose this line.\n";
+    await writeFile(path.join(repo, "AGENTS.md"), existing, "utf8");
+
+    await ensureCodeModeRepoSetup(repo);
+
+    const content = await readIfPresent(path.join(repo, "AGENTS.md"));
+    expect(content).toContain("Do not lose this line.");
+    expect(content).toContain(SNIPPET_START);
+    // Appended after the original content, not prepended over it.
+    expect(content?.indexOf("Do not lose this line.")).toBeLessThan(
+      content?.indexOf(SNIPPET_START) ?? -1,
+    );
+  });
+
+  test("is idempotent across repeated runs", async () => {
+    const repo = await createTempRepo();
+
+    await ensureCodeModeRepoSetup(repo);
+    const first = await readIfPresent(path.join(repo, "CLAUDE.md"));
+    await ensureCodeModeRepoSetup(repo);
+    const second = await readIfPresent(path.join(repo, "CLAUDE.md"));
+
+    expect(second).toEqual(first);
+  });
+});
+
+describe("ensureCodeModeRepoSetup workflow", () => {
+  test("generated PR includes agent files and the workflow in add-paths", async () => {
+    const repo = await createTempRepo();
+
+    await ensureCodeModeRepoSetup(repo);
+
+    const workflow = await readIfPresent(
+      path.join(repo, ".github", "workflows", "arguswiki-update.yml"),
+    );
+    expect(workflow).not.toBeNull();
+    expect(workflow).toContain("add-paths: |");
+    for (const managedPath of [
+      "arguswiki",
+      "AGENTS.md",
+      "CLAUDE.md",
+      ".github/workflows/arguswiki-update.yml",
+    ]) {
+      expect(workflow).toContain(managedPath);
+    }
+  });
+
+  test("creates the workflow file when missing", async () => {
+    const repo = await createTempRepo();
+
+    await ensureCodeModeRepoSetup(repo);
+
+    const workflow = await readIfPresent(
+      path.join(repo, ".github", "workflows", "arguswiki-update.yml"),
+    );
+    expect(workflow).not.toBeNull();
+  });
+
+  test("does not overwrite an already-customized workflow file", async () => {
+    const repo = await createTempRepo();
+    const workflowPath = path.join(
+      repo,
+      ".github",
+      "workflows",
+      "arguswiki-update.yml",
+    );
+    const customized =
+      "name: Custom ArgusWiki Update\nruns-on: [self-hosted]\n";
+    await mkdir(path.dirname(workflowPath), { recursive: true });
+    await writeFile(workflowPath, customized, "utf8");
+
+    await ensureCodeModeRepoSetup(repo);
+
+    const workflow = await readIfPresent(workflowPath);
+    expect(workflow).toEqual(customized);
+  });
+
+  test("builds ArgusWiki from source and never installs an unpublished npm name", async () => {
+    const repo = await createTempRepo();
+
+    await ensureCodeModeRepoSetup(repo);
+
+    const workflow = await readIfPresent(
+      path.join(repo, ".github", "workflows", "arguswiki-update.yml"),
+    );
+    // `arguswiki` is not on npm: anyone could register the name and run code in
+    // every repository that copied this workflow, with its write token and secrets.
+    expect(workflow).not.toMatch(/npm (install|i)\b.*\barguswiki\b/);
+    expect(workflow).toContain("repository: deanjstone/wiki");
+    expect(workflow).toContain("pnpm --dir .arguswiki-src run build");
+    expect(workflow).toContain("node .arguswiki-src/dist/cli.js code --update");
+  });
+
+  test("classifies structural vs. routine updates and auto-merges routine ones", async () => {
+    const repo = await createTempRepo();
+
+    await ensureCodeModeRepoSetup(repo);
+
+    const workflow = await readIfPresent(
+      path.join(repo, ".github", "workflows", "arguswiki-update.yml"),
+    );
+    expect(workflow).toContain("Classify update as structural or routine");
+    expect(workflow).toContain("classification=structural");
+    expect(workflow).toContain("classification=routine");
+    expect(workflow).toContain("gh pr merge --auto --squash");
+    // The workflow file itself must never be silently auto-merged.
+    expect(workflow).toMatch(
+      /workflows\/arguswiki-update\.yml[\s\S]*classification=structural/,
+    );
+  });
+});

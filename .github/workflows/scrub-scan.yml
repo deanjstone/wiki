@@ -1,0 +1,19 @@
+name: Scrub scan
+
+# Public-repo secret scan: calls the reusable scrub-scan workflow hosted in deanjstone/skills,
+# which runs scripts/scrub-scan.sh against this repository with the shared public-safe gitleaks
+# config (or this repo's .gitleaks.toml once one exists).
+#
+# Every push is scanned, not just main: in a public repository a secret is exposed the
+# moment a branch is pushed, and a pull_request-only scan would miss that push.
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  scrub-scan:
+    name: Scrub scan
+    uses: deanjstone/skills/.github/workflows/scrub-scan.yml@299b17933be4a93dd4f92c174355f690f6258fe1
