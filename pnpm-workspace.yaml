@@ -1,6 +1,8 @@
 allowBuilds:
   better-sqlite3: true
   esbuild: true
+overrides:
+  es-toolkit: ">=1.53.1"
 minimumReleaseAgeExclude:
   - "@langchain/openai"
   - "@langchain/openai@1.5.4"
