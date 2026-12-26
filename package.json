@@ -59,14 +59,14 @@
     "@semantic-release/github": "^11.0.1",
     "@types/node": "^22.10.2",
     "@types/react": "^18.3.17",
-    "@vitest/coverage-v8": "^4.1.10",
+    "@vitest/coverage-v8": "^4.1.12",
     "oxlint": "1.78.0",
     "oxlint-tsgolint": "7.0.2004",
     "prettier": "^3.8.4",
     "semantic-release": "^24.2.3",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",
-    "vitest": "^4.1.10"
+    "vitest": "^4.1.12"
   },
   "packageManager": "pnpm@12.13.0"
 }
