@@ -179,8 +179,8 @@ importers:
         specifier: 1.2.0
         version: 1.2.0(@langchain/core@1.2.1(openai@6.45.0(@aws-sdk/credential-provider-node@3.972.63)(@smithy/signature-v4@5.6.2)(ws@8.23.2)(zod@4.6.6))(ws@8.23.2))
       cron-parser:
-        specifier: 5.6.1
-        version: 5.6.1
+        specifier: 5.10.1
+        version: 5.10.1
       cronstrue:
         specifier: 3.24.0
         version: 3.24.0
@@ -1173,8 +1173,8 @@ packages:
       typescript:
         optional: true
 
-  cron-parser@5.6.1:
-    resolution: {integrity: sha512-QBm4o1PwZiuY7KFbVvW7FLC8bozy7YWzv+Fz6KRS7sQghzcbDZCGxr/Bc5b6TQreAoSwuWVP491dIcK0THCX6A==}
+  cron-parser@5.10.1:
+    resolution: {integrity: sha512-pKRrRagItwk9rGIStcUyMxFX34x56zoX3KDf9HJ4ttwkXIK1qxK63EvXvEDmlxI9AdPJ+Y7TEKRftRlW5eSS7A==}
     engines: {node: '>=18'}
 
   cronstrue@3.24.0:
@@ -3483,7 +3483,7 @@ snapshots:
     optionalDependencies:
       typescript: 5.9.3
 
-  cron-parser@5.6.1:
+  cron-parser@5.10.1:
     dependencies:
       luxon: 3.7.2
 
